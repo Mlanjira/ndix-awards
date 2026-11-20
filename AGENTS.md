@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Retain TanStack file routes for all screens instead of adding a second router, because the hosting scaffold depends on TanStack Start.
+- Keep award data in `src/data/awards.ts` and demo persistence in `src/lib/ballot.ts`, with a shared React provider, so static voting remains independent of future services.
+- Derive mock results from starting counts plus the current ballot, so switching or resetting never accumulates extra votes.
