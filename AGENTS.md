@@ -33,3 +33,4 @@ use the editor.
 - Retain TanStack file routes for all screens instead of adding a second router, because the hosting scaffold depends on TanStack Start.
 - Keep award data in `src/data/awards.ts` and demo persistence in `src/lib/ballot.ts`, with a shared React provider, so static voting remains independent of future services.
 - Derive mock results from starting counts plus the current ballot, so switching or resetting never accumulates extra votes.
+- Keep the editable demo catalog in a browser-safe catalog module and expose it through the existing demo provider, so administration and voting read the same awards without implying secure admin authentication.

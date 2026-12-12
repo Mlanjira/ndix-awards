@@ -13,7 +13,7 @@ export const Route = createFileRoute('/vote/$categoryId')({
 function Vote() {
   const allowed = useRequireLogin();
   const { categoryId } = Route.useParams();
-  const { state, vote } = useDemo();
+  const { state, vote, catalog: categories } = useDemo();
   const [pending, setPending] = useState<Nominee | null>(null);
   const [success, setSuccess] = useState<{ category: string; name: string } | null>(null);
   const category = categories.find(c => c.id === categoryId);
