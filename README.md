@@ -1,4 +1,4 @@
-# Ndix Awards
+# Ndirande Awards
 
 Implement exactly the screenshot and nothing else
 

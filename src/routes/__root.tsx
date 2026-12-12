@@ -77,9 +77,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ndix-Awards" },
+      { title: "Ndirande Awards" },
       { name: "description", content: "Celebrate Ndirande. Vote for your favourites." },
-      { property: "og:title", content: "Ndix-Awards" },
+      { property: "og:title", content: "Ndirande Awards" },
       { property: "og:description", content: "Celebrate Ndirande. Vote for your favourites." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

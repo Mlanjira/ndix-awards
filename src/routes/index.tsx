@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useDemo } from '@/components/awards/demo-provider';
 import { BallotProgress, Footer, Header, Loading, ShareButton, Status, useRequireLogin } from '@/components/awards/shared';
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [{ title: 'Ndix-Awards: vote for your favourites' }, { name: 'description', content: 'Celebrate Ndirande’s talent. Pick your favourites in the Ndix-Awards community ballot.' }, { property: 'og:title', content: 'Ndix-Awards: vote for your favourites' }, { property: 'og:description', content: 'Our people. Our pride. Vote for your favourite Ndirande talent.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }), component: Home,
+  head: () => ({ meta: [{ title: 'Ndirande Awards: vote for your favourites' }, { name: 'description', content: 'Celebrate Ndirande’s talent. Pick your favourites in the Ndirande Awards community ballot.' }, { property: 'og:title', content: 'Ndirande Awards: vote for your favourites' }, { property: 'og:description', content: 'Our people. Our pride. Vote for your favourite Ndirande talent.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }), component: Home,
 });
 function Home() {
   const allowed = useRequireLogin();

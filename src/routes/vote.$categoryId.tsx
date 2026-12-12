@@ -8,7 +8,7 @@ import { resultsFor } from '@/lib/ballot';
 import { useDemo } from '@/components/awards/demo-provider';
 import { BallotProgress, Footer, Header, Loading, ShareButton, Status, useRequireLogin } from '@/components/awards/shared';
 export const Route = createFileRoute('/vote/$categoryId')({
-  head: ({ params }) => { const category = categories.find(c => c.id === params.categoryId); const title = `${category?.title ?? 'Category not found'} · Ndix-Awards`; const description = category?.blurb ?? 'Find your favourite Ndirande talent on the Ndix-Awards ballot.'; return { meta: [{ title }, { name: 'description', content: description }, { property: 'og:title', content: title }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }; }, component: Vote,
+  head: ({ params }) => { const category = categories.find(c => c.id === params.categoryId); const title = `${category?.title ?? 'Category not found'} · Ndirande Awards`; const description = category?.blurb ?? 'Find your favourite Ndirande talent on the Ndirande Awards ballot.'; return { meta: [{ title }, { name: 'description', content: description }, { property: 'og:title', content: title }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }; }, component: Vote,
 });
 function Vote() {
   const allowed = useRequireLogin();

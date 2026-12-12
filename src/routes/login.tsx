@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useDemo } from '@/components/awards/demo-provider';
 import { Footer, Loading, Logo } from '@/components/awards/shared';
 export const Route = createFileRoute('/login')({
-  head: () => ({ meta: [{ title: 'Welcome · Ndix-Awards' }, { name: 'description', content: 'Join the Ndix-Awards demo and vote for your Ndirande favourites.' }, { property: 'og:title', content: 'Welcome · Ndix-Awards' }, { property: 'og:description', content: 'Celebrate Ndirande. Log in and make your voice count.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
+  head: () => ({ meta: [{ title: 'Welcome · Ndirande Awards' }, { name: 'description', content: 'Join the Ndirande Awards demo and vote for your Ndirande favourites.' }, { property: 'og:title', content: 'Welcome · Ndirande Awards' }, { property: 'og:description', content: 'Celebrate Ndirande. Log in and make your voice count.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
   component: Login,
 });
 function Login() {

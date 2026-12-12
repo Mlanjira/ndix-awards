@@ -15,10 +15,10 @@ import type { Accent, Category, Nominee } from '@/data/awards';
 
 export const Route = createFileRoute('/admin')({
   head: () => ({ meta: [
-    { title: 'Awards administration · Ndix-Awards' },
-    { name: 'description', content: 'Manage Ndix-Awards categories, nominees and nomination results.' },
-    { property: 'og:title', content: 'Awards administration · Ndix-Awards' },
-    { property: 'og:description', content: 'The Ndix-Awards awards management panel.' },
+    { title: 'Awards administration · Ndirande Awards' },
+    { name: 'description', content: 'Manage Ndirande Awards categories, nominees and nomination results.' },
+    { property: 'og:title', content: 'Awards administration · Ndirande Awards' },
+    { property: 'og:description', content: 'The Ndirande Awards awards management panel.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
   ] }), component: Admin,
 });
@@ -48,7 +48,7 @@ function Admin() {
   }
   return <><header className="admin-header"><Logo/><div className="admin-header-actions"><span className="admin-demo">Demo administration</span><Button asChild variant="outline"><Link to="/"><ArrowLeft/>Voting site</Link></Button></div></header>
     <div className="admin-shell"><nav className="admin-nav" aria-label="Awards administration">{views.map(({ id, title, icon: Icon }) => <Button key={id} variant={view === id ? 'default' : 'ghost'} onClick={() => { setView(id); setSearch(''); setFilter('all'); }} aria-current={view === id ? 'page' : undefined}><Icon/>{title}</Button>)}</nav>
-    <main className="admin-main page-enter"><div className="admin-title"><div><p className="eyebrow">NDIX-AWARDS / ADMINISTRATION</p><h1>{views.find(v => v.id === view)?.title}</h1></div><Status/></div>
+    <main className="admin-main page-enter"><div className="admin-title"><div><p className="eyebrow">NDIRANDE AWARDS / ADMINISTRATION</p><h1>{views.find(v => v.id === view)?.title}</h1></div><Status/></div>
     <p className="admin-disclaimer">Demo only · Changes are saved in this browser. No restricted admin access.</p>
     <div aria-live="polite" className="admin-notice">{notice && <><Check size={17}/>{notice}</>}</div>
     {view === 'overview' ? <><section className="admin-stats" aria-label="Awards summary"><div><FolderOpen/><strong>{catalog.length}</strong><span>Categories</span></div><div><Users/><strong>{nominees.length}</strong><span>Nominees</span></div><div><BarChart3/><strong>{totalVotes.toLocaleString()}</strong><span>Demo votes</span></div></section>
