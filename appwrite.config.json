@@ -1,0 +1,8 @@
+{
+  "projectId": "6b1e52620010cb3528d1",
+  "endpoint": "https://fra.cloud.appwrite.io/v1",
+  "includes": {
+    "tablesDB": "./appwrite/tables-db.json",
+    "tables": "./appwrite/tables.json"
+  }
+}

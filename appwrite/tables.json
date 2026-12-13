@@ -1,0 +1,186 @@
+[
+  {
+    "$id": "categories",
+    "$permissions": ["read(\"users\")"],
+    "databaseId": "ndirande-awards",
+    "name": "categories",
+    "enabled": true,
+    "rowSecurity": false,
+    "columns": [
+      {
+        "key": "title",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 100
+      },
+      {
+        "key": "blurb",
+        "type": "varchar",
+        "required": false,
+        "array": false,
+        "size": 300,
+        "default": ""
+      },
+      {
+        "key": "accent",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 10
+      },
+      {
+        "key": "position",
+        "type": "integer",
+        "required": false,
+        "array": false,
+        "min": 0,
+        "default": 0
+      }
+    ],
+    "indexes": [
+      {
+        "key": "by_position",
+        "type": "key",
+        "columns": ["position"],
+        "orders": ["ASC"]
+      }
+    ]
+  },
+  {
+    "$id": "nominees",
+    "$permissions": ["read(\"users\")"],
+    "databaseId": "ndirande-awards",
+    "name": "nominees",
+    "enabled": true,
+    "rowSecurity": false,
+    "columns": [
+      {
+        "key": "categoryId",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 36
+      },
+      {
+        "key": "name",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 100
+      },
+      {
+        "key": "tagline",
+        "type": "varchar",
+        "required": false,
+        "array": false,
+        "size": 300,
+        "default": ""
+      },
+      {
+        "key": "accent",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 10
+      },
+      {
+        "key": "position",
+        "type": "integer",
+        "required": false,
+        "array": false,
+        "min": 0,
+        "default": 0
+      }
+    ],
+    "indexes": [
+      {
+        "key": "by_category",
+        "type": "key",
+        "columns": ["categoryId"],
+        "orders": ["ASC"]
+      },
+      {
+        "key": "by_position",
+        "type": "key",
+        "columns": ["position"],
+        "orders": ["ASC"]
+      }
+    ]
+  },
+  {
+    "$id": "votes",
+    "$permissions": [],
+    "databaseId": "ndirande-awards",
+    "name": "votes",
+    "enabled": true,
+    "rowSecurity": false,
+    "columns": [
+      {
+        "key": "userId",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 36
+      },
+      {
+        "key": "categoryId",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 36
+      },
+      {
+        "key": "nomineeId",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 36
+      }
+    ],
+    "indexes": [
+      {
+        "key": "unique_user_category",
+        "type": "unique",
+        "columns": ["userId", "categoryId"],
+        "orders": ["ASC", "ASC"]
+      },
+      {
+        "key": "by_nominee",
+        "type": "key",
+        "columns": ["nomineeId"],
+        "orders": ["ASC"]
+      },
+      {
+        "key": "by_category",
+        "type": "key",
+        "columns": ["categoryId"],
+        "orders": ["ASC"]
+      }
+    ]
+  },
+  {
+    "$id": "settings",
+    "$permissions": ["read(\"users\")"],
+    "databaseId": "ndirande-awards",
+    "name": "settings",
+    "enabled": true,
+    "rowSecurity": false,
+    "columns": [
+      {
+        "key": "votingOpen",
+        "type": "boolean",
+        "required": false,
+        "array": false,
+        "default": true
+      },
+      {
+        "key": "votingEndsAt",
+        "type": "datetime",
+        "required": false,
+        "array": false
+      }
+    ],
+    "indexes": []
+  }
+]

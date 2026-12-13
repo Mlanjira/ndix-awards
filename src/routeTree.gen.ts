@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AuthFailedRouteImport } from './routes/auth.failed'
 import { Route as VoteCategoryIdRouteImport } from './routes/vote.$categoryId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +31,16 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthFailedRoute = AuthFailedRouteImport.update({
+  id: '/auth/failed',
+  path: '/auth/failed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VoteCategoryIdRoute = VoteCategoryIdRouteImport.update({
   id: '/vote/$categoryId',
   path: '/vote/$categoryId',
@@ -39,12 +51,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/failed': typeof AuthFailedRoute
   '/vote/$categoryId': typeof VoteCategoryIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/failed': typeof AuthFailedRoute
   '/vote/$categoryId': typeof VoteCategoryIdRoute
 }
 export interface FileRoutesById {
@@ -52,20 +68,43 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/auth/failed': typeof AuthFailedRoute
   '/vote/$categoryId': typeof VoteCategoryIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/login' | '/vote/$categoryId'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/auth/callback'
+    | '/auth/failed'
+    | '/vote/$categoryId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/login' | '/vote/$categoryId'
-  id: '__root__' | '/' | '/admin' | '/login' | '/vote/$categoryId'
+  to:
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/auth/callback'
+    | '/auth/failed'
+    | '/vote/$categoryId'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/auth/callback'
+    | '/auth/failed'
+    | '/vote/$categoryId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   LoginRoute: typeof LoginRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthFailedRoute: typeof AuthFailedRoute
   VoteCategoryIdRoute: typeof VoteCategoryIdRoute
 }
 
@@ -92,6 +131,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/failed': {
+      id: '/auth/failed'
+      path: '/auth/failed'
+      fullPath: '/auth/failed'
+      preLoaderRoute: typeof AuthFailedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vote/$categoryId': {
       id: '/vote/$categoryId'
       path: '/vote/$categoryId'
@@ -106,6 +159,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   LoginRoute: LoginRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  AuthFailedRoute: AuthFailedRoute,
   VoteCategoryIdRoute: VoteCategoryIdRoute,
 }
 export const routeTree = rootRouteImport

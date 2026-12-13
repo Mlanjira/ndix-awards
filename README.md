@@ -1,26 +1,65 @@
 # Ndirande Awards
 
-Implement exactly the screenshot and nothing else
+Celebrate Ndirande. Vote for your favourites. A community awards ballot built with TanStack Start,
+React, Tailwind CSS and Appwrite. People sign in with **Facebook**, pick one nominee per category
+(and can change their mind until voting closes), and see live results once they have voted.
 
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://ndix-awards.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/05d6bc55-083a-4485-9dd5-995ea54ccb24).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Quick start
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm install
+cp .env.example .env     # then fill it in
+npm run dev              # http://localhost:8080
 ```
+
+**New here? Follow [`SETUP.md`](SETUP.md).** It walks through everything in order: the Appwrite
+project, the Facebook app, the API key, the database tables, your first sign-in, making yourself
+admin, and going live.
+
+## How it works
+
+- **Sign-in:** Facebook only (no passwords, no email codes). Appwrite talks to Facebook; the site
+  trades the one-time token Appwrite returns for a session on `/auth/callback`.
+- **Voting:** one vote per person per category, changeable until voting closes. The server checks
+  who you are, that voting is open, and that the nominee belongs to the category. A unique database
+  index (`userId` + `categoryId`) backs that up.
+- **Results:** vote counts are only sent to someone who has voted in that category (admins can
+  always see them). That rule lives on the server, not just in the browser.
+- **Admin (`/admin`):** accounts with the `admin` label in Appwrite can add, edit and delete
+  categories and nominees, see results, and set the voting deadline. Every admin action is
+  re-checked on the server.
+- **Secrets:** the Appwrite API key and the Facebook App secret only ever live on the server.
+  `vite.config.ts` blocks anything under `src/lib/server/` from the browser bundle.
+
+## Scripts
+
+- `dev` — Vite dev server (port 8080)
+- `build` — production build (Node server in `.output/`, or the Vercel preset on Vercel)
+- `preview` — preview the production build
+- `lint` — ESLint
+- `format` — Prettier
+- `test` — Vitest (no Appwrite project needed)
+- `schema:push` / `schema:pull` — send / fetch the database tables with the Appwrite CLI
+
+## Project layout
+
+```
+src/
+  components/
+    awards/        header, footer, ballot progress, guard screens
+    ui/            only the shadcn components in use (button, input, label, textarea, dialog, alert-dialog)
+  lib/
+    awards.ts, ballot.ts, voting.ts    shared types and plain logic (all unit-tested)
+    appwrite.ts, session.ts            browser client, Facebook sign-in
+    use-account-guard.ts, roles.ts     "must be signed in", admin label
+    awards.functions.ts                server functions for voters
+    admin.functions.ts                 server functions for admins
+    server/                            admin Appwrite client and database helpers (server only)
+  routes/          /, /vote/$categoryId, /login, /auth/callback, /auth/failed, /admin
+appwrite/          tables.json (the database schema) and tables-db.json
+```
+
+## Editing the look
+
+Colours, fonts and layout live in `src/styles.css`. Need another shadcn component later?
+`npx shadcn@latest add <name>` — `components.json` is kept for that.
