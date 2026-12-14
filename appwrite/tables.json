@@ -182,5 +182,51 @@
       }
     ],
     "indexes": []
+  },
+  {
+    "$id": "profiles",
+    "$permissions": [],
+    "databaseId": "ndirande-awards",
+    "name": "profiles",
+    "enabled": true,
+    "rowSecurity": false,
+    "columns": [
+      {
+        "key": "facebookId",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 32
+      },
+      {
+        "key": "name",
+        "type": "varchar",
+        "required": true,
+        "array": false,
+        "size": 128
+      },
+      {
+        "key": "email",
+        "type": "varchar",
+        "required": false,
+        "array": false,
+        "size": 320
+      },
+      {
+        "key": "pictureUrl",
+        "type": "varchar",
+        "required": false,
+        "array": false,
+        "size": 2048
+      }
+    ],
+    "indexes": [
+      {
+        "key": "unique_facebook_id",
+        "type": "unique",
+        "columns": ["facebookId"],
+        "orders": ["ASC"]
+      }
+    ]
   }
 ]

@@ -63,15 +63,6 @@ export function describeAuthError(err: unknown): AuthErrorInfo {
     };
   }
 
-  if (isAppwrite && err.type.startsWith("user_oauth2")) {
-    return {
-      kind: "denied",
-      title: "Facebook didn't approve the sign-in",
-      message:
-        "Try again and allow Ndirande Awards to see your name and email. If it keeps happening, tell the awards team.",
-    };
-  }
-
   if (isAppwrite && err.code >= 500) {
     return {
       kind: "server",

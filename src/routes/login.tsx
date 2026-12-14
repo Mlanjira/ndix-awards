@@ -40,7 +40,7 @@ function Login() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(
     auth === "failed"
-      ? "Facebook sign-in didn't finish. Please try again, and allow Ndirande Awards to see your name and email."
+      ? "Facebook sign-in didn't finish. Please try again, and allow Ndirande Awards to see your name."
       : null,
   );
 

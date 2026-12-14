@@ -31,10 +31,6 @@ describe("describeAuthError", () => {
     const err = new AppwriteException("Invalid token", 401, "user_invalid_token");
     expect(describeAuthError(err).kind).toBe("expired");
   });
-  it("explains a Facebook refusal", () => {
-    const err = new AppwriteException("denied", 401, "user_oauth2_unauthorized");
-    expect(describeAuthError(err).kind).toBe("denied");
-  });
   it("never leaks raw errors", () => {
     expect(describeAuthError(new Error("boom")).message).not.toContain("boom");
   });

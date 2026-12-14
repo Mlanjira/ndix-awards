@@ -13,8 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AuthFacebookRouteImport } from './routes/auth.facebook'
 import { Route as AuthFailedRouteImport } from './routes/auth.failed'
 import { Route as VoteCategoryIdRouteImport } from './routes/vote.$categoryId'
+import { Route as AuthFacebookCallbackRouteImport } from './routes/auth.facebook.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -36,6 +38,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthFacebookRoute = AuthFacebookRouteImport.update({
+  id: '/auth/facebook',
+  path: '/auth/facebook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthFailedRoute = AuthFailedRouteImport.update({
   id: '/auth/failed',
   path: '/auth/failed',
@@ -46,22 +53,31 @@ const VoteCategoryIdRoute = VoteCategoryIdRouteImport.update({
   path: '/vote/$categoryId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthFacebookCallbackRoute = AuthFacebookCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthFacebookRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/facebook': typeof AuthFacebookRouteWithChildren
   '/auth/failed': typeof AuthFailedRoute
   '/vote/$categoryId': typeof VoteCategoryIdRoute
+  '/auth/facebook/callback': typeof AuthFacebookCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/facebook': typeof AuthFacebookRouteWithChildren
   '/auth/failed': typeof AuthFailedRoute
   '/vote/$categoryId': typeof VoteCategoryIdRoute
+  '/auth/facebook/callback': typeof AuthFacebookCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -69,8 +85,10 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/facebook': typeof AuthFacebookRouteWithChildren
   '/auth/failed': typeof AuthFailedRoute
   '/vote/$categoryId': typeof VoteCategoryIdRoute
+  '/auth/facebook/callback': typeof AuthFacebookCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -79,24 +97,30 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/auth/callback'
+    | '/auth/facebook'
     | '/auth/failed'
     | '/vote/$categoryId'
+    | '/auth/facebook/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/login'
     | '/auth/callback'
+    | '/auth/facebook'
     | '/auth/failed'
     | '/vote/$categoryId'
+    | '/auth/facebook/callback'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/login'
     | '/auth/callback'
+    | '/auth/facebook'
     | '/auth/failed'
     | '/vote/$categoryId'
+    | '/auth/facebook/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -104,6 +128,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   LoginRoute: typeof LoginRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthFacebookRoute: typeof AuthFacebookRouteWithChildren
   AuthFailedRoute: typeof AuthFailedRoute
   VoteCategoryIdRoute: typeof VoteCategoryIdRoute
 }
@@ -138,6 +163,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/facebook': {
+      id: '/auth/facebook'
+      path: '/auth/facebook'
+      fullPath: '/auth/facebook'
+      preLoaderRoute: typeof AuthFacebookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/failed': {
       id: '/auth/failed'
       path: '/auth/failed'
@@ -152,14 +184,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoteCategoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/facebook/callback': {
+      id: '/auth/facebook/callback'
+      path: '/callback'
+      fullPath: '/auth/facebook/callback'
+      preLoaderRoute: typeof AuthFacebookCallbackRouteImport
+      parentRoute: typeof AuthFacebookRoute
+    }
   }
 }
+
+interface AuthFacebookRouteChildren {
+  AuthFacebookCallbackRoute: typeof AuthFacebookCallbackRoute
+}
+
+const AuthFacebookRouteChildren: AuthFacebookRouteChildren = {
+  AuthFacebookCallbackRoute: AuthFacebookCallbackRoute,
+}
+
+const AuthFacebookRouteWithChildren = AuthFacebookRoute._addFileChildren(
+  AuthFacebookRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   LoginRoute: LoginRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  AuthFacebookRoute: AuthFacebookRouteWithChildren,
   AuthFailedRoute: AuthFailedRoute,
   VoteCategoryIdRoute: VoteCategoryIdRoute,
 }

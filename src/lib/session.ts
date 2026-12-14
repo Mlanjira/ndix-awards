@@ -1,17 +1,18 @@
-import { AppwriteException, OAuthProvider } from "appwrite";
+import { AppwriteException } from "appwrite";
 
 import { account } from "@/lib/appwrite";
 
-// Facebook sign-in, step by step:
-//   1. startFacebookLogin() sends the browser to Facebook (through Appwrite).
-//   2. Facebook sends it back to Appwrite, which sends it on to /auth/callback
-//      with a one-time `userId` and `secret` in the URL.
+// Facebook sign-in, step by step (the server half lives in
+// src/lib/server/facebook.server.ts and the two /auth/facebook routes):
+//   1. startFacebookLogin() sends the browser to /auth/facebook, which hands it
+//      on to Facebook.
+//   2. Facebook sends it back to /auth/facebook/callback on our server, which
+//      finds or creates the account and redirects to /auth/callback with a
+//      one-time `userId` and `secret` in the URL.
 //   3. The callback page calls signInWithToken() to trade them for a session.
 //
-// We use the token flow (createOAuth2Token) instead of createOAuth2Session on
-// purpose: the session cookie of a hosted Appwrite project belongs to another
-// domain, and browsers increasingly block those third-party cookies. Trading
-// the token from our own page keeps the session working in every browser.
+// The token is traded for a session from our own page, not by Appwrite's
+// cookie, so it keeps working in browsers that block third-party cookies.
 
 const STATE_KEY = "ndirande-oauth-state";
 
@@ -31,22 +32,17 @@ function randomState(): string {
 
 /** Sends the browser to Facebook. Leaves the page; nothing runs after it. */
 export function startFacebookLogin(): void {
-  // A random value we keep here and expect back unchanged. It stops someone
-  // from sending a visitor a ready-made callback link that signs them in to
-  // the sender's account.
+  // A random value we keep here and expect back unchanged at the very end. It
+  // stops someone from sending a visitor a ready-made callback link that signs
+  // them in to the sender's account. (The server separately checks the leg to
+  // Facebook and back with its own cookie.)
   const state = randomState();
   try {
     window.sessionStorage.setItem(STATE_KEY, state);
   } catch {
     throw new Error("Your browser is blocking site storage, so sign-in can't start.");
   }
-  const origin = window.location.origin;
-  account.createOAuth2Token({
-    provider: OAuthProvider.Facebook,
-    success: `${origin}/auth/callback`,
-    failure: `${origin}/auth/failed`,
-    state,
-  });
+  window.location.assign(`/auth/facebook?c=${state}`);
 }
 
 /** Checks the `state` that came back against the one we stored. Single use. */

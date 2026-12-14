@@ -1,8 +1,8 @@
 # Ndirande Awards setup guide
 
-Get Ndirande Awards running on your machine with **Appwrite** (database + sign-in) and **Facebook
-login**. Takes about 30–40 minutes the first time, most of it clicking through Facebook's
-developer pages.
+Get Ndirande Awards running on your machine with **Appwrite** (database + accounts) and **Facebook
+login**. Takes about 30 minutes the first time, most of it clicking through Facebook's developer
+pages.
 
 **Do the steps in order, top to bottom.** Every step only needs things you finished in an earlier
 step. Tick each checkpoint before moving on.
@@ -15,29 +15,34 @@ step. Tick each checkpoint before moving on.
 
 ## The big picture (read once, 1 minute)
 
-Facebook and Appwrite need to know about each other, and each one hands the other something:
+Sign-in works like this:
 
-```
- Appwrite  ──(redirect URI)──▶  Facebook app   (so Facebook knows where to send people back to)
- Facebook app ──(App ID + Secret)──▶ Appwrite  (so Appwrite is allowed to ask Facebook who someone is)
-```
+1. A voter taps **Continue with Facebook**. Our site sends them to Facebook.
+2. Facebook asks them to approve Ndirande Awards, then sends them back to **our own server**
+   (`/auth/facebook/callback`) with a one-time code.
+3. Our server swaps the code for the person's Facebook profile (ID, name, photo, and an email
+   **if they have one**), creates or finds their account in Appwrite, saves their profile in the
+   database, and signs them in.
 
-That is why the steps below go back and forth between the two sites in a fixed order.
+**Email is optional.** Many Facebook accounts have no email (people who signed up with a phone
+number, or who decline to share it). They can vote like everyone else: the Facebook account ID is
+what identifies a person, not an email.
 
-| You will end up with                              | Comes from  |
-| ------------------------------------------------- | ----------- |
-| Node.js, the project's packages, the Appwrite CLI | Step 1      |
-| An Appwrite project, its Project ID and endpoint  | Step 2      |
-| A Web platform so your site may talk to Appwrite  | Step 3      |
-| The redirect URI that Facebook needs              | Step 4      |
-| A Facebook app with Facebook Login                | Steps 5–7   |
-| Facebook login switched on in Appwrite            | Step 8      |
-| An API key (`rows.read`, `rows.write`)            | Step 9      |
-| A filled-in `.env` and `appwrite.config.json`     | Step 10     |
-| The database tables                               | Step 11     |
-| The site running, you signed in, you as admin     | Steps 12–15 |
-| The ballot filled in and a voting deadline        | Step 16     |
-| The site live for everyone                        | Steps 17–20 |
+That means you set Facebook up **once, on its own**: Appwrite doesn't need to know anything about
+Facebook. Only our server holds the Facebook App Secret.
+
+| You will end up with                                                | Comes from  |
+| ------------------------------------------------------------------- | ----------- |
+| Node.js, the project's packages, the Appwrite CLI                   | Step 1      |
+| An Appwrite project, its Project ID and endpoint                    | Step 2      |
+| A Web platform so your site may talk to Appwrite                    | Step 3      |
+| A Facebook app with Facebook Login                                  | Steps 4–6   |
+| An API key (`rows.read`, `rows.write`, `users.read`, `users.write`) | Step 7      |
+| A filled-in `.env` and `appwrite.config.json`                       | Step 8      |
+| The database tables                                                 | Step 9      |
+| The site running, you signed in, you as admin                       | Steps 10–12 |
+| The ballot filled in and a voting deadline                          | Step 13     |
+| The site live for everyone                                          | Steps 14–17 |
 
 ---
 
@@ -51,7 +56,7 @@ That is why the steps below go back and forth between the two sites in a fixed o
    npm install
    ```
 
-3. Install the Appwrite command-line tool (used once, in Step 11, to create the tables):
+3. Install the Appwrite command-line tool (used once, in Step 9, to create the tables):
 
    ```sh
    npm install -g appwrite-cli
@@ -68,8 +73,8 @@ finished without red errors.
    prefer).
 2. **Create project** → name it `Ndirande Awards` → pick the region closest to your voters.
 3. Open the project → **Settings**. Keep this tab open — you need two values from it:
-   - **Project ID** → you'll paste it in Step 10 (`VITE_APPWRITE_PROJECT_ID`)
-   - **API endpoint** → you'll paste it in Step 10 (`VITE_APPWRITE_ENDPOINT`). Copy it exactly,
+   - **Project ID** → you'll paste it in Step 8 (`VITE_APPWRITE_PROJECT_ID`)
+   - **API endpoint** → you'll paste it in Step 8 (`VITE_APPWRITE_ENDPOINT`). Copy it exactly,
      region and all, e.g. `https://fra.cloud.appwrite.io/v1`.
 
 Write both values down somewhere (a note on your phone is fine).
@@ -78,31 +83,19 @@ Write both values down somewhere (a note on your phone is fine).
 
 ## Step 3 — Add a Web platform for localhost
 
-Without this the browser is blocked with an "Invalid Origin" error, and Appwrite refuses to send
-people back to your site after Facebook.
+Without this the browser is blocked with an "Invalid Origin" error when the site talks to
+Appwrite.
 
 1. In your Appwrite project: **Overview** → **Add platform** → **Web**.
 2. Name: `Ndirande local`. Hostname: `localhost`.
-3. Save. (You'll add your live domain the same way in Step 18.)
+3. Save. (You'll add your live domain the same way in Step 15.)
+
+You do **not** need to switch on any sign-in method in Appwrite's **Auth** settings. Facebook
+sign-in is handled by our own server, not by Appwrite's built-in providers.
 
 **Checkpoint 3:** the platform list shows `localhost`.
 
-## Step 4 — Copy the redirect URI from Appwrite
-
-This is the address Facebook must send people back to. Appwrite shows it to you; you'll give it
-to Facebook in Step 6.
-
-1. In your Appwrite project: **Auth** → **Settings**.
-2. Under **OAuth2 Providers**, click **Facebook**.
-3. In the form that opens, find the **Redirect URI** and **copy it**. It looks like
-   `https://<REGION>.cloud.appwrite.io/v1/account/sessions/oauth2/callback/facebook/<PROJECT_ID>`.
-   Always copy the real one from your screen.
-4. **Leave this form open in its own browser tab** (don't press Update yet). You'll come back to
-   it in Step 8 with two values from Facebook.
-
-**Checkpoint 4:** you have the Redirect URI copied, and the Facebook form is open in a tab.
-
-## Step 5 — Create the Facebook app
+## Step 4 — Create the Facebook app
 
 1. Go to [developers.facebook.com](https://developers.facebook.com) and log in with a normal
    Facebook account. If it asks you to register as a developer, accept and finish the short
@@ -114,61 +107,63 @@ to Facebook in Step 6.
 5. If it asks about a business portfolio, you can pick the option to skip it ("I don't want to
    connect a business portfolio yet"). Finish with **Create app**.
 
-**Checkpoint 5:** you are looking at your new app's dashboard.
+**Checkpoint 4:** you are looking at your new app's dashboard.
 
-## Step 6 — Set up Facebook Login and give it the redirect URI
+## Step 5 — Set up Facebook Login and give it your site's address
 
 1. In the app dashboard, open **Use cases** and click **Customize** next to the Facebook Login
    use case.
 2. Under **Permissions and features**, make sure **`email`** is added (click **Add** if it isn't).
-   `public_profile` is there by default. Ndirande Awards needs the name (for "Welcome back, Name!")
-   and an email (Appwrite signs people in by email).
+   `public_profile` is there by default. The site only _needs_ the name; the email is saved when a
+   person has one and is happy to share it, and sign-in works fine without it.
 3. Open the **Facebook Login settings** for the use case (it may be called **Settings** under
    **Facebook Login**). Then:
    - Turn **Client OAuth Login** **on**.
    - Turn **Web OAuth Login** **on**.
-   - In **Valid OAuth Redirect URIs**, paste the Redirect URI you copied in Step 4.
+   - In **Valid OAuth Redirect URIs**, add exactly this (copy it character for character):
+
+     ```
+     http://localhost:8080/auth/facebook/callback
+     ```
+
+     Facebook matches this **exactly**, so no extra slash at the end and no spaces. (`http` is
+     fine for `localhost`. You'll add the live `https://…` address in Step 15.)
+
    - **Save changes.**
 
-**Checkpoint 6:** the Redirect URI from Step 4 is listed under Valid OAuth Redirect URIs and
-saved.
+**Checkpoint 5:** the callback address is listed under Valid OAuth Redirect URIs and saved.
 
-## Step 7 — Copy the Facebook App ID and App Secret
+## Step 6 — Copy the Facebook App ID and App Secret
 
 1. In the Facebook dashboard: **App settings** → **Basic**.
 2. Copy the **App ID**.
 3. Next to **App secret** click **Show** (Facebook may ask for your password), then copy it.
-4. While you're on this page, also fill in **App domains**: type `localhost`. (You'll add your
-   live domain in Step 18.) Save changes if there's a button.
+4. While you're on this page, also fill in **App domains**: type `localhost`. Save changes if
+   there's a button. (You'll add your live domain in Step 15.)
 
-Keep the App ID and App secret handy for the next step. Treat the secret like a password: never
-put it in the code, in chat, or in a git commit.
+Keep the App ID and App secret handy for Step 8. Treat the secret like a password: never put it
+in the code, in chat, or in a git commit.
 
-**Checkpoint 7:** you have the App ID and App secret copied.
+**Checkpoint 6:** you have the App ID and App secret copied.
 
-## Step 8 — Switch Facebook login on in Appwrite
+## Step 7 — Create the server API key
 
-1. Go back to the Appwrite tab from Step 4 (**Auth** → **Settings** → **Facebook**).
-2. Paste the **App ID** and the **App secret**.
-3. Turn the provider **on** and press **Update**.
-4. Optional but tidy: on the same Auth settings page, switch **off** any sign-in method you don't
-   use (email/password, magic URL, anonymous…). Ndirande Awards only uses Facebook.
-
-**Checkpoint 8:** the Facebook provider shows as enabled in Appwrite.
-
-## Step 9 — Create the server API key
-
-The server needs a key to read and write the ballot (categories, nominees, votes). The browser
+The server needs a key to read and write the ballot and to create voters' accounts. The browser
 never sees it.
 
 1. Appwrite: **Overview** → **Integrations** → **API keys** → **Create API key**.
-2. Name: `Ndirande server`. Expiration: whatever you're comfortable with (set a reminder to rotate it).
-3. Scopes: tick **only** `rows.read` and `rows.write`. Nothing else is needed.
+2. Name: `Ndirande server`. Expiration: whatever you're comfortable with (set a reminder to
+   rotate it).
+3. Scopes: tick **only** these four and nothing else:
+   - `rows.read`
+   - `rows.write`
+   - `users.read`
+   - `users.write`
 4. **Create**, then copy the secret **immediately** — Appwrite only shows it once.
 
-**Checkpoint 9:** you have the API key secret copied.
+**Checkpoint 7:** you have the API key secret copied.
 
-## Step 10 — Fill in the project files
+## Step 8 — Fill in the project files
 
 Two files need your values.
 
@@ -178,12 +173,14 @@ Two files need your values.
 cp .env.example .env
 ```
 
-(Windows PowerShell: `copy .env.example .env`.) Open `.env` and fill in the three lines:
+(Windows PowerShell: `copy .env.example .env`.) Open `.env` and fill in these five lines:
 
 ```env
 VITE_APPWRITE_ENDPOINT=https://fra.cloud.appwrite.io/v1   # from Step 2
 VITE_APPWRITE_PROJECT_ID=your-project-id                   # from Step 2
-APPWRITE_API_KEY=your-secret-key                           # from Step 9
+APPWRITE_API_KEY=your-appwrite-secret-key                  # from Step 7
+FACEBOOK_APP_ID=your-facebook-app-id                       # from Step 6
+FACEBOOK_APP_SECRET=your-facebook-app-secret               # from Step 6
 ```
 
 Leave the commented-out optional lines alone.
@@ -201,13 +198,23 @@ Replace the two placeholders:
 
 (Keep the `includes` part exactly as it is. The Project ID and endpoint are not secret.)
 
-**Checkpoint 10:** `.env` has all three values and `appwrite.config.json` has your Project ID
-and endpoint.
+**Checkpoint 8:** `.env` has all five values and `appwrite.config.json` has your Project ID and
+endpoint.
 
-## Step 11 — Create the database tables
+## Step 9 — Create the database tables
 
-The whole schema is already written in `appwrite/tables.json`: the database `ndirande-awards` with
-four tables — `categories`, `nominees`, `votes` and `settings`. Send it to your project:
+The whole schema is already written in `appwrite/tables.json`: the database `ndirande-awards`
+with five tables:
+
+| Table        | What it holds                                                                 |
+| ------------ | ----------------------------------------------------------------------------- |
+| `categories` | the award categories                                                          |
+| `nominees`   | who is nominated in each category                                             |
+| `votes`      | one row per person per category (a **unique** index guarantees one vote each) |
+| `settings`   | the voting window (open/closed and the deadline)                              |
+| `profiles`   | each voter's Facebook details: Facebook ID, name, photo, and email if shared  |
+
+Send it to your project:
 
 ```sh
 appwrite login
@@ -219,15 +226,13 @@ npm run schema:push
   key.
 - `npm run schema:push` creates the database and tables. Say **yes** to anything it asks to
   create.
-- Appwrite adds columns in the background. Wait about 10–20 seconds before Step 12.
+- Appwrite adds columns in the background. Wait about 10–20 seconds before Step 10.
 
-Check it in the console: **Databases** → **Ndirande Awards** should list the four tables. The
-`votes` table has a **unique** index on `userId` + `categoryId`; that is what guarantees one vote
-per person per category.
+Check it in the console: **Databases** → **Ndirande Awards** should list the five tables.
 
-**Checkpoint 11:** the four tables exist in the Appwrite console.
+**Checkpoint 9:** the five tables exist in the Appwrite console.
 
-## Step 12 — Run the site
+## Step 10 — Run the site
 
 ```sh
 npm run dev
@@ -239,28 +244,32 @@ Facebook** button.
 (If you see "Sign-in isn't connected yet", `.env` is empty or the dev server needs a restart —
 stop it with `Ctrl+C` and run `npm run dev` again.)
 
-**Checkpoint 12:** the Welcome page loads with the Facebook button enabled.
+**Checkpoint 10:** the Welcome page loads with the Facebook button enabled.
 
-## Step 13 — Sign in with Facebook for the first time
+## Step 11 — Sign in with Facebook for the first time
 
 1. Click **Continue with Facebook**.
-2. Facebook asks you to approve **Ndirande Awards** seeing your name and email → **Continue**.
+2. Facebook asks you to approve **Ndirande Awards** → **Continue**.
 3. You're sent back to the site and land on **Welcome back, YourName!**
 
-**Which Facebook accounts work right now?** While the Facebook app is in _Development mode_
-(the default), **only people with a role on the app** can sign in: you (the owner) always can;
-others must be added under **App roles** → **Roles** → **Add people** (as _Testers_) in the
-Facebook dashboard, and they must accept the invitation. Everyone else is let in later, in
-Step 19, when you switch the app to Live.
+**Which Facebook accounts work right now?** While the Facebook app is in _Development mode_ (the
+default), **only people with a role on the app** can sign in: you (the owner) always can; others
+must be added under **App roles** → **Roles** → **Add people** (as _Testers_) in the Facebook
+dashboard, and they must accept the invitation. Everyone else is let in later, in Step 16, when
+you switch the app to Live.
 
-In the Appwrite console, **Auth** → **Users** now lists your account.
+Check that it all worked in the Appwrite console:
 
-**Checkpoint 13:** you reached "Welcome back" and you appear under Auth → Users.
+- **Auth** → **Users** lists your account (its ID starts with `fb`, followed by your Facebook ID).
+- **Databases** → **Ndirande Awards** → **profiles** has a row with your Facebook ID and name.
 
-## Step 14 — Make yourself an admin
+**Checkpoint 11:** you reached "Welcome back", and you appear under Auth → Users and in the
+`profiles` table.
+
+## Step 12 — Make yourself an admin
 
 Admins are accounts with the `admin` **label** in Appwrite. Labels can't be edited from the
-browser, so nobody can promote themselves. You can only do this _after_ Step 13, because your
+browser, so nobody can promote themselves. You can only do this _after_ Step 11, because your
 account has to exist first.
 
 1. Appwrite console → **Auth** → **Users** → open your user.
@@ -270,14 +279,12 @@ account has to exist first.
 (If you'd opened `/admin` before and saw "Access denied", press **I was just given access —
 check again**.)
 
-**Checkpoint 14:** you can see the **Admin** button and `/admin` opens.
+**Checkpoint 12:** you can see the **Admin** button and `/admin` opens.
 
-## Step 15 — Look around the admin panel
+## Step 13 — Fill in the ballot and set the voting deadline
 
 Open **Admin**. Tabs: **Overview**, **Categories**, **Nominees**, **Results**. Only accounts with
 the `admin` label can open it, and every change is re-checked on the server.
-
-## Step 16 — Fill in the ballot and set the voting deadline
 
 1. **Admin → Overview.** With an empty ballot, click **Load the starter awards**. That adds the
    two example categories (_Best Gospel Group_ and _Best Upcoming Artist_) with four nominees
@@ -288,61 +295,72 @@ the `admin` label can open it, and every change is re-checked on the server.
    with no closing date. You can also close voting immediately. The pill at the top of every page
    ("Voting open · 25 days left") follows this setting, and the server refuses votes once it is
    closed.
-4. Test as a voter: go to **Voting site**, vote in a category, then switch your pick. Your
-   results appear only after you vote in that category.
+4. Test as a voter: go to **Voting site**, vote in a category, then switch your pick. Results
+   appear only after you vote in that category.
 
-**Checkpoint 16:** you cast a vote, the results bars appeared, and switching your pick didn't
-add a second vote.
+**Checkpoint 13:** you cast a vote, the results bars appeared, and switching your pick didn't add
+a second vote.
 
-## Step 17 — Put it online (Vercel)
+## Step 14 — Put it online (Vercel)
 
 1. Push the project to GitHub and import it in [Vercel](https://vercel.com). It detects the
    build automatically.
-2. **Project Settings → Environment Variables** → add all three from your `.env`
-   (`VITE_APPWRITE_ENDPOINT`, `VITE_APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`). The `VITE_` ones
-   are baked in at build time, so add them **before** the first deploy.
+2. **Project Settings → Environment Variables** → add all five from your `.env`
+   (`VITE_APPWRITE_ENDPOINT`, `VITE_APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `FACEBOOK_APP_ID`,
+   `FACEBOOK_APP_SECRET`). The `VITE_` ones are baked in at build time, so add them **before**
+   the first deploy.
 3. Deploy. Note the live address, e.g. `ndirande-awards.vercel.app` (or your own domain).
 
 Not on Vercel? `npm run build` produces a Node server: run `node .output/server/index.mjs`. Set
 `NITRO_PRESET` for other hosts (see `.env.example`).
 
-**Checkpoint 17:** you have a live address.
+**Checkpoint 14:** you have a live address.
 
-## Step 18 — Tell Appwrite and Facebook about the live address
+## Step 15 — Tell Appwrite and Facebook about the live address
 
 1. **Appwrite:** **Overview** → **Add platform** → **Web** → name `Ndirande live`, hostname = your
-   live address **without** `https://` (e.g. `ndirande-awards.vercel.app`). Without this, sign-in on
-   the live site fails with "Invalid Origin" or "Invalid `success` param".
-2. **Facebook:** **App settings** → **Basic** → **App domains** → add the same hostname → save.
+   live address **without** `https://` (e.g. `ndirande-awards.vercel.app`). Without this, the live
+   site is blocked with "Invalid Origin".
+2. **Facebook → Valid OAuth Redirect URIs** (Step 5's screen): add the live callback address,
+   with your real hostname and `https://`:
 
-You do **not** need to change the redirect URI: it points at Appwrite, not at your site.
+   ```
+   https://ndirande-awards.vercel.app/auth/facebook/callback
+   ```
 
-**Checkpoint 18:** the live hostname is in Appwrite's platforms and Facebook's App domains.
+   Keep the `localhost` one too if you still develop locally. Save changes.
 
-## Step 19 — Switch the Facebook app to Live
+3. **Facebook → App settings → Basic → App domains:** add the live hostname (no `https://`) and
+   save.
 
-Until you do this, only Testers can sign in (Step 13).
+**Checkpoint 15:** the live hostname is in Appwrite's platforms and Facebook's App domains, and
+the live callback address is in Valid OAuth Redirect URIs.
 
-1. Facebook dashboard → **App settings** → **Basic**. Fill in what Facebook asks for before an
-   app can go public:
+## Step 16 — Switch the Facebook app to Live
+
+Until you do this, only Testers can sign in (Step 11).
+
+1. Facebook dashboard → **App settings** → **Basic**. Fill in what Facebook asks for before an app
+   can go public:
    - **Privacy Policy URL** (a page on your site or any public page that explains you use the
-     person's name and email only to run the voting)
-   - **User data deletion**: a URL or instructions telling people how to have their data
-     removed (e.g. "email us at …")
+     person's name, photo and email, if shared, only to run the voting)
+   - **User data deletion**: a URL or instructions telling people how to have their data removed
+     (e.g. "email us at …")
    - **App icon** and **Category**
-2. Switch the app mode toggle at the top of the dashboard from **Development** to **Live**
-   (it may be under **Publish**).
+2. Switch the app mode toggle at the top of the dashboard from **Development** to **Live** (it
+   may be under **Publish**).
 3. Facebook Login with just `public_profile` and `email` needs no app review.
 
-**Checkpoint 19:** the app shows **Live**.
+**Checkpoint 16:** the app shows **Live**.
 
-## Step 20 — Test the live site with an outside account
+## Step 17 — Test the live site with an outside account
 
-1. Open the live site in a private window and use a Facebook account that is **not** an admin
-   or tester on your Facebook app.
+1. Open the live site in a private window and use a Facebook account that is **not** an admin or
+   tester on your Facebook app. If you can, also try one that signed up with a **phone number**
+   and has no email — it should work exactly the same.
 2. Sign in, vote, switch your pick, log out, sign in again. Your pick should still be there.
-3. In the Appwrite console, **Auth** → **Users** lists the new voter, and **Databases** →
-   **Ndirande Awards** → **votes** shows one row per category they voted in.
+3. In the Appwrite console, **Auth** → **Users** lists the new voter, **profiles** has their row,
+   and **votes** shows one row per category they voted in.
 
 **You're done. 🎉**
 
@@ -350,70 +368,82 @@ Until you do this, only Testers can sign in (Step 13).
 
 ## Day to day
 
-| Task                                   | How                                                                     |
-| -------------------------------------- | ----------------------------------------------------------------------- |
-| Make someone else an admin             | Appwrite → Auth → Users → their user → Labels → add `admin`             |
-| Remove an admin                        | Same place, remove the `admin` label                                    |
-| Close voting now / change the deadline | Admin → Overview → Voting window → Edit                                 |
-| See live results                       | Admin → Results                                                         |
-| Change the tables                      | Edit `appwrite/tables.json`, then `npm run schema:push`                 |
-| Rotate the API key                     | Create a new key (Step 9), update `.env` and Vercel, delete the old one |
+| Task                                   | How                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| Make someone else an admin             | Appwrite → Auth → Users → their user → Labels → add `admin`                           |
+| Remove an admin                        | Same place, remove the `admin` label                                                  |
+| Block a voter                          | Appwrite → Auth → Users → their user → **Block account** (they can no longer sign in) |
+| Close voting now / change the deadline | Admin → Overview → Voting window → Edit                                               |
+| See live results                       | Admin → Results                                                                       |
+| See who signed up                      | Appwrite → Databases → Ndirande Awards → `profiles`                                   |
+| Change the tables                      | Edit `appwrite/tables.json`, then `npm run schema:push`                               |
+| Rotate the Appwrite API key            | Create a new key (Step 7), update `.env` and Vercel, delete the old one               |
+| Rotate the Facebook App secret         | Facebook → App settings → Basic → reset; update `.env` and Vercel                     |
 
 ## How the code fits together
 
 ```
 src/
   routes/
-    index.tsx               home: categories + your ballot
-    vote.$categoryId.tsx    one category: vote, switch, results
-    login.tsx               "Continue with Facebook"
-    auth.callback.tsx       where Facebook sends people back; trades the token for a session
-    auth.failed.tsx         where a failed/cancelled sign-in lands (redirects to /login)
-    admin.tsx               categories, nominees, results, voting window (admin label only)
+    index.tsx                  home: categories + your ballot
+    vote.$categoryId.tsx       one category: vote, switch, results
+    login.tsx                  "Continue with Facebook"
+    auth.facebook.tsx          server route: sends the browser on to Facebook
+    auth.facebook.callback.tsx server route: Facebook returns here; account created, token minted
+    auth.callback.tsx          trades the one-time token for a session
+    auth.failed.tsx            where a failed/cancelled sign-in lands (redirects to /login)
+    admin.tsx                  categories, nominees, results, voting window (admin label only)
   lib/
-    appwrite.ts             browser client (public config only)
-    session.ts              start Facebook login / finish it / sign out
-    use-account-guard.ts    "must be signed in" gate
-    roles.ts                admin = account carries the `admin` label
-    awards.functions.ts     server functions for voters (ballot, vote, results)
-    admin.functions.ts      server functions for admins (all call requireAdmin first)
-    server/                 admin Appwrite client + database helpers — server only
-appwrite/tables.json        the database schema pushed in Step 11
+    appwrite.ts                browser client (public config only)
+    session.ts                 start Facebook login / finish it / sign out
+    use-account-guard.ts       "must be signed in" gate
+    roles.ts                   admin = account carries the `admin` label
+    awards.functions.ts        server functions for voters (ballot, vote, results)
+    admin.functions.ts         server functions for admins (all call requireAdmin first)
+    server/                    Appwrite admin client, database helpers, Facebook sign-in — server only
+appwrite/tables.json           the database schema pushed in Step 9
 ```
+
+How the sign-in stays safe: the server sets a one-time `state` cookie before sending anyone to
+Facebook and refuses any answer that doesn't carry it back; the page adds a second check for the
+final hop; the one-time token expires after a minute; and the Facebook App Secret is only ever read
+on the server.
 
 How a vote stays honest: the browser sends a short-lived token (JWT) with every request, the
 server asks Appwrite who it belongs to, checks voting is open and the nominee belongs to the
-category, and writes one row per person per category. Vote counts are only returned to people
-who have voted in that category (admins can always see them).
+category, and writes one row per person per category. Vote counts are only returned to people who
+have voted in that category (admins can always see them).
 
 ## If something goes wrong
 
-| What you see                                                                    | What it means / fix                                                                                                                             |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Sign-in isn't connected yet" / "Not connected yet"                             | `VITE_APPWRITE_PROJECT_ID` (or the endpoint) is empty. Fill in `.env` and **restart** `npm run dev`. On Vercel, add the variables and redeploy. |
-| "Missing Appwrite config…" in the server log                                    | `APPWRITE_API_KEY` is missing. Step 9 and 10.                                                                                                   |
-| `Invalid Origin` in the browser console                                         | The site's hostname isn't a Web platform in Appwrite. Redo Step 3 (local) or Step 18 (live).                                                    |
-| `Invalid success param` / `Invalid URI. Register your new client…`              | Same cause: add the hostname as a Web platform in Appwrite.                                                                                     |
-| Facebook says **URL Blocked** / redirect URI isn't whitelisted                  | The URI in Facebook (Step 6) doesn't exactly match Appwrite's (Step 4). Copy it again, no spaces, and save.                                     |
-| Facebook says the app is **not active** / Login is **unavailable for this app** | The app is in Development mode and this account has no role on it. Add them as a Tester (Step 13) or go Live (Step 19).                         |
-| Facebook says **Can't load URL** / domain isn't in the app's domains            | Add the hostname to **App domains** (Step 7 / 18).                                                                                              |
-| Appwrite error about the **App ID / secret**, or "OAuth2 provider" errors       | Re-paste the App ID and App secret in Appwrite (Step 8) with no extra spaces.                                                                   |
-| Sign-in fails for one person only, others are fine                              | Facebook can only share an email the person has on their account. If theirs has none, they should add one in Facebook and try again.            |
-| "Let's start that again"                                                        | The sign-in came back to a different browser or tab than it started in. Start again from the login page, in one tab.                            |
-| "That sign-in expired"                                                          | Sign-in links work once, for a short time. Start again.                                                                                         |
-| Loops back to Welcome / "Not signed in" right after Facebook                    | Check the browser isn't blocking site storage, and that the live hostname is a Web platform (Step 18).                                          |
-| "Couldn't load" on the ballot, `401` / "missing scopes" in the server log       | The API key lacks `rows.read` or `rows.write`. Edit it in Appwrite (Step 9).                                                                    |
-| `table_not_found` / `database_not_found` in the server log                      | The tables don't exist yet. Run `npm run schema:push` (Step 11) against the right project.                                                      |
-| `/admin` says "Access denied"                                                   | Your account has no `admin` label (Step 14). After adding it press **check again**.                                                             |
-| "Voting has closed" for everyone                                                | The deadline passed or voting was closed. Admin → Overview → Voting window.                                                                     |
-| Changes to `.env` not showing up                                                | Stop and restart `npm run dev`.                                                                                                                 |
+| What you see                                                                     | What it means / fix                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Sign-in isn't connected yet" / "Not connected yet"                              | `VITE_APPWRITE_PROJECT_ID` (or the endpoint) is empty. Fill in `.env` and **restart** `npm run dev`. On Vercel, add the variables and redeploy.                                                           |
+| The Continue button shows a plain-text page saying Facebook sign-in isn't set up | `FACEBOOK_APP_ID` or `FACEBOOK_APP_SECRET` is missing from `.env` (or Vercel). Step 8, then restart.                                                                                                      |
+| Facebook says **URL Blocked** / redirect URI isn't whitelisted                   | The address in **Valid OAuth Redirect URIs** doesn't exactly match. It must be `…/auth/facebook/callback` with your real host, `http` for localhost and `https` for live, no trailing slash. Step 5 / 15. |
+| Facebook says **Can't load URL** / the domain isn't in the app's domains         | Add the hostname to **App domains** (Step 6 / 15).                                                                                                                                                        |
+| Facebook says the app is **not active** / Login is **unavailable for this app**  | The app is in Development mode and this account has no role on it. Add them as a Tester (Step 11) or go Live (Step 16).                                                                                   |
+| Sent back to the Welcome page with "Facebook sign-in didn't finish"              | Either the person cancelled, or the server refused something. **Look at the server log** (the terminal running `npm run dev`, or Vercel → Logs): the line starts with `[facebook-login]` and says why.    |
+| Log says `Facebook said no: … redirect_uri …`                                    | The address Facebook was sent to and the address it was asked to confirm differ. If the site sits behind a proxy, set `APP_URL` to the real public address (see `.env.example`).                          |
+| Log says `Facebook said no: … client secret …`                                   | `FACEBOOK_APP_SECRET` is wrong or was reset. Re-copy it (Step 6).                                                                                                                                         |
+| Log says `state check failed`                                                    | The sign-in came back in a different browser or tab, or the person waited over 10 minutes. Start again from the login page.                                                                               |
+| Log says `missing scopes` / `401` when creating a user                           | The Appwrite API key lacks `users.read` or `users.write`. Edit it (Step 7).                                                                                                                               |
+| Log says `table_not_found` / `database_not_found`                                | The tables don't exist yet, or you pushed them to a different project. Run `npm run schema:push` (Step 9).                                                                                                |
+| "This account has been blocked" in the log                                       | You blocked that user in Appwrite. Unblock them under Auth → Users.                                                                                                                                       |
+| "Let's start that again" on the page                                             | The final hop didn't come back to the tab it started in. Start again from the login page, in one tab.                                                                                                     |
+| "That sign-in expired"                                                           | Sign-in links work once, for about a minute. Start again.                                                                                                                                                 |
+| Loops back to Welcome right after Facebook                                       | Check the browser isn't blocking site storage, and that the live hostname is a Web platform in Appwrite (Step 15).                                                                                        |
+| "Couldn't load" on the ballot, `401` / "missing scopes" in the server log        | The API key lacks `rows.read` or `rows.write`. Edit it (Step 7).                                                                                                                                          |
+| `/admin` says "Access denied"                                                    | Your account has no `admin` label (Step 12). After adding it press **check again**.                                                                                                                       |
+| "Voting has closed" for everyone                                                 | The deadline passed or voting was closed. Admin → Overview → Voting window.                                                                                                                               |
+| Changes to `.env` not showing up                                                 | Stop and restart `npm run dev`.                                                                                                                                                                           |
 
 ## Security checklist
 
 - [ ] `.env` is **not** committed (it's in `.gitignore`).
-- [ ] The API key has only `rows.read` and `rows.write`.
-- [ ] Only `VITE_APPWRITE_ENDPOINT` and `VITE_APPWRITE_PROJECT_ID` are public. The API key and the
-      Facebook App secret never get a `VITE_` prefix and never go in the code.
+- [ ] The Appwrite API key has only `rows.read`, `rows.write`, `users.read` and `users.write`.
+- [ ] Only `VITE_APPWRITE_ENDPOINT` and `VITE_APPWRITE_PROJECT_ID` are public. The Appwrite API key
+      and the Facebook App secret never get a `VITE_` prefix and never go in the code.
 - [ ] Only the people who run the awards have the `admin` label.
-- [ ] If the API key or the Facebook App secret ever leaks: delete the key in Appwrite and create
-      a new one, and reset the App secret in Facebook (then paste the new one in Appwrite, Step 8).
+- [ ] If the Appwrite API key or the Facebook App secret ever leaks: delete the key in Appwrite and
+      create a new one, and/or reset the App secret in Facebook, then update `.env` and Vercel.

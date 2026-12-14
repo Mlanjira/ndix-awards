@@ -6,6 +6,7 @@ export const CATEGORIES_TABLE_ID = "categories";
 export const NOMINEES_TABLE_ID = "nominees";
 export const VOTES_TABLE_ID = "votes";
 export const SETTINGS_TABLE_ID = "settings";
+export const PROFILES_TABLE_ID = "profiles";
 /** The one row in `settings` that holds the voting window. */
 export const VOTING_ROW_ID = "voting";
 

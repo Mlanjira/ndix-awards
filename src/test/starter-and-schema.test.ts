@@ -5,6 +5,7 @@ import {
   CATEGORIES_TABLE_ID,
   DATABASE_ID,
   NOMINEES_TABLE_ID,
+  PROFILES_TABLE_ID,
   SETTINGS_TABLE_ID,
   VOTES_TABLE_ID,
   isAccent,
@@ -58,10 +59,21 @@ describe("appwrite/tables.json matches the code", () => {
     ]);
     expect(keys(VOTES_TABLE_ID)).toEqual(["categoryId", "nomineeId", "userId"]);
     expect(keys(SETTINGS_TABLE_ID)).toEqual(["votingEndsAt", "votingOpen"]);
+    expect(keys(PROFILES_TABLE_ID)).toEqual(["email", "facebookId", "name", "pictureUrl"]);
   });
   it("allows one vote per person per category", () => {
     const unique = table(VOTES_TABLE_ID)?.indexes.find((i) => i.type === "unique");
     expect(unique?.columns).toEqual(["userId", "categoryId"]);
+  });
+  it("saves each Facebook account once, and email stays optional", () => {
+    const profiles = table(PROFILES_TABLE_ID);
+    expect(profiles?.indexes.find((i) => i.type === "unique")?.columns).toEqual(["facebookId"]);
+    expect(profiles?.columns.find((c) => c.key === "email")?.required).toBe(false);
+  });
+  it("keeps profiles unreadable from the browser", () => {
+    expect(
+      (table(PROFILES_TABLE_ID) as unknown as { $permissions: string[] }).$permissions,
+    ).toEqual([]);
   });
   it("keeps votes unreadable from the browser", () => {
     expect((table(VOTES_TABLE_ID) as unknown as { $permissions: string[] }).$permissions).toEqual(

@@ -7,7 +7,7 @@
 // "react-server" resolve condition (Next.js's RSC bundler). This is a plain
 // Vite/Nitro build with no such condition, so its runtime check would throw
 // even in genuine server-side code.
-import { Account, Client, TablesDB } from "node-appwrite";
+import { Account, Client, TablesDB, Users } from "node-appwrite";
 
 import { isAdmin } from "@/lib/roles";
 
@@ -35,7 +35,7 @@ export function createAdminClient() {
   }
 
   const client = new Client().setEndpoint(endpoint).setProject(project).setKey(apiKey);
-  return { client, tablesDB: new TablesDB(client) };
+  return { client, tablesDB: new TablesDB(client), users: new Users(client) };
 }
 
 /**

@@ -18,8 +18,10 @@ admin, and going live.
 
 ## How it works
 
-- **Sign-in:** Facebook only (no passwords, no email codes). Appwrite talks to Facebook; the site
-  trades the one-time token Appwrite returns for a session on `/auth/callback`.
+- **Sign-in:** Facebook only (no passwords, no email codes). Our own server talks to Facebook, so
+  people **without an email on Facebook can still sign in**: the Facebook account ID identifies
+  them, and their name, photo and email (if shared) are saved in a `profiles` table. The server
+  then hands the browser a one-time token that `/auth/callback` trades for an Appwrite session.
 - **Voting:** one vote per person per category, changeable until voting closes. The server checks
   who you are, that voting is open, and that the nominee belongs to the category. A unique database
   index (`userId` + `categoryId`) backs that up.
@@ -28,7 +30,7 @@ admin, and going live.
 - **Admin (`/admin`):** accounts with the `admin` label in Appwrite can add, edit and delete
   categories and nominees, see results, and set the voting deadline. Every admin action is
   re-checked on the server.
-- **Secrets:** the Appwrite API key and the Facebook App secret only ever live on the server.
+- **Secrets:** the Appwrite API key and the Facebook App secret only ever live on the server (`FACEBOOK_APP_SECRET` is read only in `src/lib/server/facebook.server.ts`).
   `vite.config.ts` blocks anything under `src/lib/server/` from the browser bundle.
 
 ## Scripts
@@ -50,12 +52,13 @@ src/
     ui/            only the shadcn components in use (button, input, label, textarea, dialog, alert-dialog)
   lib/
     awards.ts, ballot.ts, voting.ts    shared types and plain logic (all unit-tested)
-    appwrite.ts, session.ts            browser client, Facebook sign-in
+    appwrite.ts, session.ts            browser client, start/finish sign-in
     use-account-guard.ts, roles.ts     "must be signed in", admin label
     awards.functions.ts                server functions for voters
     admin.functions.ts                 server functions for admins
-    server/                            admin Appwrite client and database helpers (server only)
-  routes/          /, /vote/$categoryId, /login, /auth/callback, /auth/failed, /admin
+    server/                            Appwrite admin client, database helpers, Facebook sign-in (server only)
+  routes/          /, /vote/$categoryId, /login, /admin, and the sign-in hops:
+                   /auth/facebook, /auth/facebook/callback (server routes), /auth/callback, /auth/failed
 appwrite/          tables.json (the database schema) and tables-db.json
 ```
 
